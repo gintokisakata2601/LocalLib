@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Shelfwise{% endblock %}</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono&family=Playfair+Display:wght@600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap');
+    :root { --ink:#21312d; --muted:#6d7a76; --paper:#f8f5ed; --white:#fffdf8; --pine:#245545; --mint:#dceddb; --coral:#cf6651; --line:#dedbd1; }
+    * { box-sizing:border-box; } body { margin:0; color:var(--ink); background:var(--paper); font-family:'Source Sans 3',sans-serif; }
+    .shell { max-width:1160px; margin:0 auto; padding:28px 26px 64px; } .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:43px; }
+    .brand { font:700 28px 'Playfair Display',serif; letter-spacing:-.6px; color:var(--pine); text-decoration:none; } .brand span { color:var(--coral); }
+    .eyebrow { font:500 11px 'DM Mono',monospace; color:var(--muted); text-transform:uppercase; letter-spacing:1.3px; }
+    .button { background:var(--pine); color:white; display:inline-flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:5px; font:600 15px 'Source Sans 3',sans-serif; padding:11px 17px; cursor:pointer; text-decoration:none; transition:.15s transform,.15s background; } .button:hover { background:#173f32; transform:translateY(-1px); } .button.secondary { color:var(--pine); background:var(--mint); } .button.small { padding:7px 11px; font-size:14px; }
+    .messages { margin:0 0 22px; padding:0; list-style:none; } .messages li { background:#e1f0df; color:#245545; border-left:3px solid var(--pine); padding:12px 15px; border-radius:3px; }
+    .messages li.error { background:#f8e3dc; color:#903b2c; border-color:var(--coral); }
+    h1,h2,h3 { font-family:'Playfair Display',serif; } h1 { font-size:46px; line-height:1; letter-spacing:-1.7px; margin:7px 0 12px; } h2 { font-size:25px; margin:0; } .subtext { color:var(--muted); font-size:17px; margin:0; }
+    .page-head { display:flex; justify-content:space-between; align-items:end; margin-bottom:30px; } .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:15px; margin:0 0 35px; } .stat { background:var(--white); border:1px solid var(--line); border-radius:7px; padding:20px 22px; } .stat strong { display:block; font:700 39px/1 'Playfair Display',serif; margin-top:5px; color:var(--pine); }
+    .content-grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(280px,.9fr); gap:28px; align-items:start; } .panel { background:var(--white); border:1px solid var(--line); border-radius:7px; overflow:hidden; } .panel-heading { padding:18px 21px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); } .table { width:100%; border-collapse:collapse; } .table th { text-align:left; color:var(--muted); font:500 10px 'DM Mono',monospace; letter-spacing:.8px; text-transform:uppercase; padding:13px 21px; background:#fcfaf4; } .table td { padding:14px 21px; border-top:1px solid #ebe8e0; vertical-align:middle; } .book-title { font-weight:700; font-size:16px; display:block; } .author,.minor { display:block; color:var(--muted); font-size:14px; margin-top:2px; }
+    .badge { display:inline-block; border-radius:100px; padding:4px 9px; font:500 10px 'DM Mono',monospace; white-space:nowrap; } .available { background:var(--mint); color:#28604c; } .borrowed { background:#f8e1dc; color:#a44735; } .empty { text-align:center; color:var(--muted); padding:39px 18px; } .side-loan { padding:17px 20px; border-bottom:1px solid var(--line); } .side-loan:last-child { border:0; } .side-loan form { display:inline; } .date { font:500 11px 'DM Mono',monospace; color:var(--muted); margin-top:6px; }
+    .search { display:flex; gap:8px; margin-bottom:17px; } input, textarea { width:100%; font:400 16px 'Source Sans 3',sans-serif; color:var(--ink); padding:10px 12px; border:1px solid #cfcac0; background:#fffefa; border-radius:4px; outline:none; } input:focus,textarea:focus { border-color:var(--pine); box-shadow:0 0 0 3px #dceddb; } .search input { padding:9px 11px; } .search .button { padding:8px 13px; }
+    .form-card { max-width:590px; background:var(--white); border:1px solid var(--line); border-radius:7px; padding:29px; } .field { margin:0 0 19px; } label { font-weight:700; display:block; margin-bottom:6px; } .hint { color:var(--muted); font-size:14px; margin:3px 0 0; } .form-actions { display:flex; gap:12px; margin-top:27px; } .back { color:var(--pine); text-decoration:none; font-weight:600; padding:10px 0; }
+    @media (max-width:760px) { .shell { padding:22px 16px; } .topbar { margin-bottom:30px; } h1 { font-size:37px; } .page-head { align-items:start; flex-direction:column; gap:18px; } .cards,.content-grid { grid-template-columns:1fr; } .table th:nth-child(2),.table td:nth-child(2) { display:none; } .panel { overflow-x:auto; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <nav class="topbar"><a class="brand" href="{% url 'dashboard' %}">shelf<span>wise</span></a><a class="button secondary" href="{% url 'add_book' %}">+ Add a book</a></nav>
+    {% if messages %}<ul class="messages">{% for message in messages %}<li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</li>{% endfor %}</ul>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
