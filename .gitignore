@@ -1,5 +1,36 @@
+# Python bytecode and caches
 __pycache__/
 *.py[cod]
-db.sqlite3
+*$py.class
+
+# Virtual environments
 .venv/
 venv/
+env/
+ENV/
+
+# Local database and SQLite sidecar files
+db.sqlite3
+db.sqlite3-journal
+db.sqlite3-wal
+db.sqlite3-shm
+
+# Django-generated files
+staticfiles/
+media/
+
+# Test, coverage, and type-checker output
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+
+# Local configuration, editor files, and operating-system files
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

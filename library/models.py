@@ -2,8 +2,8 @@ from django.db import models
 
 
 class Book(models.Model):
-    title = models.CharField(max_length=200)
-    author = models.CharField(max_length=160)
+    title = models.CharField(max_length=200, db_index=True)
+    author = models.CharField(max_length=160, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -31,6 +31,13 @@ class Loan(models.Model):
 
     class Meta:
         ordering = ['-borrowed_at', '-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['book'],
+                condition=models.Q(returned_at__isnull=True),
+                name='one_active_loan_per_book',
+            ),
+        ]
 
     def __str__(self):
         return f'{self.book.title} borrowed by {self.borrower_name}'

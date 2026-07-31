@@ -1,58 +1,73 @@
 from datetime import date
 
 from django.contrib import messages
-from django.db.models import Count, Q
+from django.core.paginator import Paginator
+from django.db import IntegrityError
+from django.db.models import Exists, OuterRef, Q, Subquery
 from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 
+from .forms import BookForm, LoanForm
 from .models import Book, Loan
 
 
 def dashboard(request):
     query = request.GET.get('q', '').strip()
-    books = Book.objects.prefetch_related('loans')
+    active_loan_for_book = Loan.objects.filter(book=OuterRef('pk'), returned_at__isnull=True)
+    books = Book.objects.annotate(
+        active_loan_id=Subquery(active_loan_for_book.values('pk')[:1]),
+        active_borrower_name=Subquery(active_loan_for_book.values('borrower_name')[:1]),
+        active_borrowed_at=Subquery(active_loan_for_book.values('borrowed_at')[:1]),
+    )
     if query:
-        books = books.filter(Q(title__icontains=query) | Q(author__icontains=query) | Q(loans__borrower_name__icontains=query)).distinct()
+        books = books.filter(
+            Q(title__icontains=query)
+            | Q(author__icontains=query)
+            | Exists(Loan.objects.filter(book=OuterRef('pk'), borrower_name__icontains=query))
+        )
 
-    active_loans = Loan.objects.filter(returned_at__isnull=True).select_related('book').order_by('-borrowed_at')
+    active_loans = Loan.objects.filter(returned_at__isnull=True).select_related('book')
+    paginator = Paginator(books, 50)
+    page_obj = paginator.get_page(request.GET.get('page'))
     context = {
-        'books': books,
-        'active_loans': active_loans,
+        'page_obj': page_obj,
+        'active_loans': active_loans[:8],
         'search_query': query,
         'total_books': Book.objects.count(),
         'borrowed_count': active_loans.count(),
-        'available_count': Book.objects.annotate(active=Count('loans', filter=Q(loans__returned_at__isnull=True))).filter(active=0).count(),
+        'available_count': Book.objects.filter(~Exists(active_loan_for_book)).count(),
     }
     return render(request, 'library/dashboard.html', context)
 
 
 def add_book(request):
-    if request.method == 'POST':
-        title = request.POST.get('title', '').strip()
-        author = request.POST.get('author', '').strip()
-        if title and author:
-            Book.objects.create(title=title, author=author)
-            messages.success(request, 'Book added to your library.')
-            return redirect('dashboard')
-        messages.error(request, 'Please enter both a book title and author.')
-    return render(request, 'library/book_form.html')
+    form = BookForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Book added to your library.')
+        return redirect('dashboard')
+    return render(request, 'library/book_form.html', {'form': form})
 
 
 def lend_book(request, book_id):
     book = get_object_or_404(Book, pk=book_id)
+    if book.active_loan:
+        messages.error(request, 'This book is already marked as borrowed.')
+        return redirect('dashboard')
+
+    form = LoanForm(request.POST or None, initial={'borrowed_at': date.today()})
     if request.method == 'POST':
-        if book.active_loan:
-            messages.error(request, 'This book is already marked as borrowed.')
-            return redirect('dashboard')
-        borrower = request.POST.get('borrower_name', '').strip()
-        borrowed_at = request.POST.get('borrowed_at') or date.today().isoformat()
-        notes = request.POST.get('notes', '').strip()
-        if borrower:
-            Loan.objects.create(book=book, borrower_name=borrower, borrowed_at=borrowed_at, notes=notes)
+        if form.is_valid():
+            loan = form.save(commit=False)
+            loan.book = book
+            try:
+                loan.save()
+            except IntegrityError:
+                messages.error(request, 'This book was just marked as borrowed in another window.')
+                return redirect('dashboard')
             messages.success(request, f'{book.title} is now marked as borrowed.')
             return redirect('dashboard')
-        messages.error(request, 'Please enter the borrower’s name.')
-    return render(request, 'library/lend_form.html', {'book': book, 'today': date.today().isoformat()})
+    return render(request, 'library/lend_form.html', {'book': book, 'form': form})
 
 
 def return_book(request, loan_id):
